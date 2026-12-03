@@ -7,8 +7,8 @@ This includes:
         Lexers for pure IPython (python + magic/shell commands)
 
     IPythonPartialTracebackLexer, IPythonTracebackLexer
-        Supports 2.x and 3.x via keyword `python3`.  The partial traceback
-        lexer reads everything but the Python code appearing in a traceback.
+        The partial traceback lexer reads everything but the Python code
+        appearing in a traceback.
         The full lexer combines the partial lexer with an IPython lexer.
 
     IPythonConsoleLexer
@@ -17,8 +17,8 @@ This includes:
     IPyLexer
         A friendly lexer which examines the first line of text and from it,
         decides whether to use an IPython lexer or an IPython console lexer.
-        This is probably the only lexer that needs to be explicitly added
-        to Pygments.
+        This lets one lexer handle both plain IPython code and console
+        sessions.
 
 """
 # -----------------------------------------------------------------------------
@@ -264,9 +264,8 @@ class IPythonTracebackLexer(DelegatingLexer):
 
     """
 
-    # The lexer inherits from DelegatingLexer.  The "root" lexer is an
-    # appropriate IPython lexer, which depends on the value of the boolean
-    # `python3`.  First, we parse with the partial IPython traceback lexer.
+    # The lexer inherits from DelegatingLexer.  The "root" lexer is
+    # IPython3Lexer.  First, we parse with the partial IPython traceback lexer.
     # Then, any code marked with the "Other" token is delegated to the root
     # lexer.
     #
@@ -275,7 +274,7 @@ class IPythonTracebackLexer(DelegatingLexer):
 
     def __init__(self, **options: Any) -> None:
         """
-        A subclass of `DelegatingLexer` which delegates to the appropriate to either IPyLexer,
+        A subclass of `DelegatingLexer` which delegates to IPython3Lexer and
         IPythonPartialTracebackLexer.
         """
         # note we need a __init__ doc, as otherwise it inherits the doc from the super class
@@ -347,19 +346,19 @@ class IPythonConsoleLexer(Lexer):
 
         Parameters
         ----------
-        in1_regex : RegexObject
-            The compiled regular expression used to detect the start
+        in1_regex : str
+            The regular expression (as a string) used to detect the start
             of inputs. Although the IPython configuration setting may have a
-            trailing whitespace, do not include it in the regex. If `None`,
-            then the default input prompt is assumed.
-        in2_regex : RegexObject
-            The compiled regular expression used to detect the continuation
-            of inputs. Although the IPython configuration setting may have a
-            trailing whitespace, do not include it in the regex. If `None`,
-            then the default input prompt is assumed.
-        out_regex : RegexObject
-            The compiled regular expression used to detect outputs. If `None`,
-            then the default output prompt is assumed.
+            trailing whitespace, do not include it in the regex. If not
+            given, the default input prompt is assumed.
+        in2_regex : str
+            The regular expression (as a string) used to detect the
+            continuation of inputs. Although the IPython configuration setting
+            may have a trailing whitespace, do not include it in the regex.
+            If not given, the default continuation prompt is assumed.
+        out_regex : str
+            The regular expression (as a string) used to detect outputs.
+            If not given, the default output prompt is assumed.
 
         """
         in1_regex: str = options.get("in1_regex", self.in1_regex)
@@ -580,7 +579,7 @@ class IPyLexer(Lexer):
     def __init__(self, **options: Any) -> None:
         """
         Create a new IPyLexer instance which dispatch to either an
-        IPythonCOnsoleLexer (if In prompts are present) or and IPythonLexer (if
+        IPythonConsoleLexer (if In prompts are present) or an IPythonLexer (if
         In prompts are not present).
         """
         # init docstring is necessary for docs not to fail to build do to parent
