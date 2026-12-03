@@ -28,8 +28,8 @@ dynamic=["version", "description"]
 
 [dependency-groups]
 test = ["pytest"]
-lint = ["ruff", "mypy", "types-Pygments"]
-dev = [{include-group = "test"}, {include-group = "lint"}]
+lint = ["ruff", "mypy", "types-Pygments", {include-group = "test"}]
+dev = [{include-group = "lint"}]
 
 [project.entry-points."pygments.lexers"]
 ipythonconsole = "ipython_pygments_lexers:IPythonConsoleLexer"
