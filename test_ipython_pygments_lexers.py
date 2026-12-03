@@ -5,15 +5,12 @@
 
 import pygments.lexers
 import pytest
-from pygments import __version__ as pygments_version
 from pygments.lexers import BashLexer
 from pygments.token import Token
 
 import ipython_pygments_lexers as lexers
 
-pyg214 = tuple(int(x) for x in pygments_version.split(".")[:2]) >= (2, 14)
-
-TOKEN_WS = Token.Text.Whitespace if pyg214 else Token.Text
+TOKEN_WS = Token.Text.Whitespace
 
 EXPECTED_LEXER_NAMES = [
     cls.name for cls in [lexers.IPythonConsoleLexer, lexers.IPython3Lexer]
