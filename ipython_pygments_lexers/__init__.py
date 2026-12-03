@@ -29,10 +29,14 @@ This includes:
 # The full license is in the file COPYING.txt, distributed with this software.
 # -----------------------------------------------------------------------------
 
+from __future__ import annotations
+
 __version__ = "1.1.1"
 
 # Standard library
 import re
+from collections.abc import Iterator
+from typing import TYPE_CHECKING, Any
 
 # Third party
 # do_insertions is missing from types-Pygments
@@ -65,6 +69,16 @@ from pygments.token import (
     Text,
 )
 
+if TYPE_CHECKING:
+    from typing import Literal as TypingLiteral
+    from typing import TypeAlias
+
+    from pygments.token import _TokenType
+
+    #: An unprocessed token, as yielded by ``Lexer.get_tokens_unprocessed``.
+    UnprocessedToken: TypeAlias = tuple[int, _TokenType, str]
+    Mode: TypeAlias = TypingLiteral["input", "output", "tb"]
+
 line_re = re.compile(".*?\n")
 
 __all__ = [
@@ -77,7 +91,7 @@ __all__ = [
 ]
 
 
-ipython_tokens = [
+ipython_tokens: list[tuple[str, Any]] = [
     (
         r"(?s)(\s*)(%%capture)([^\n]*\n)(.*)",
         bygroups(Text, Operator, Text, using(Python3Lexer)),
@@ -162,7 +176,9 @@ ipython_tokens = [
 ]
 
 
-class IPython3Lexer(Python3Lexer):
+# types-Pygments does not include the individual lexer classes, so Python3Lexer
+# is typed as Any.
+class IPython3Lexer(Python3Lexer):  # type: ignore[misc]
     """IPython code lexer (based on Python 3)"""
 
     name = "IPython"
@@ -257,7 +273,7 @@ class IPythonTracebackLexer(DelegatingLexer):
     name = "IPython Traceback"
     aliases = ["ipythontb", "ipython3tb"]
 
-    def __init__(self, **options):
+    def __init__(self, **options: Any) -> None:
         """
         A subclass of `DelegatingLexer` which delegates to the appropriate to either IPyLexer,
         IPythonPartialTracebackLexer.
@@ -314,14 +330,19 @@ class IPythonConsoleLexer(Lexer):
     # Where '#' is the 'prompt number' or 'execution count' and 'D'
     # D is a number of dots  matching the width of the execution count
     #
-    in1_regex = r"In \[[0-9]+\]: "
-    in2_regex = r"   \.\.+\.: "
-    out_regex = r"Out\[[0-9]+\]: "
+    in1_regex: str = r"In \[[0-9]+\]: "
+    in2_regex: str = r"   \.\.+\.: "
+    out_regex: str = r"Out\[[0-9]+\]: "
 
     #: The regex to determine when a traceback starts.
     ipytb_start = re.compile(r"^(\^C)?(-+\n)|^(  File)(.*)(, line )(\d+\n)")
 
-    def __init__(self, **options):
+    mode: Mode
+    index: int
+    buffer: str
+    insertions: list[tuple[int, list[UnprocessedToken]]]
+
+    def __init__(self, **options: Any) -> None:
         """Initialize the IPython console lexer.
 
         Parameters
@@ -341,9 +362,9 @@ class IPythonConsoleLexer(Lexer):
             then the default output prompt is assumed.
 
         """
-        in1_regex = options.get("in1_regex", self.in1_regex)
-        in2_regex = options.get("in2_regex", self.in2_regex)
-        out_regex = options.get("out_regex", self.out_regex)
+        in1_regex: str = options.get("in1_regex", self.in1_regex)
+        in2_regex: str = options.get("in2_regex", self.in2_regex)
+        out_regex: str = options.get("out_regex", self.out_regex)
 
         # So that we can work with input and output prompts which have been
         # rstrip'd (possibly by editors) we also need rstrip'd variants. If
@@ -358,16 +379,23 @@ class IPythonConsoleLexer(Lexer):
         out_regex_rstrip = out_regex.rstrip() + "\n"
 
         # Compile and save them all.
-        attrs = [
-            "in1_regex",
-            "in2_regex",
-            "out_regex",
-            "in1_regex_rstrip",
-            "in2_regex_rstrip",
-            "out_regex_rstrip",
-        ]
-        for attr in attrs:
-            self.__setattr__(attr, re.compile(locals()[attr]))
+        self._in1_re = re.compile(in1_regex)
+        self._in2_re = re.compile(in2_regex)
+        self._out_re = re.compile(out_regex)
+        self._in1_rstrip_re = re.compile(in1_regex_rstrip)
+        self._in2_rstrip_re = re.compile(in2_regex_rstrip)
+        self._out_rstrip_re = re.compile(out_regex_rstrip)
+        # Backward compatibility: these instance attributes used to hold the
+        # compiled patterns, shadowing the class-level strings.
+        for attr, pattern in [
+            ("in1_regex", self._in1_re),
+            ("in2_regex", self._in2_re),
+            ("out_regex", self._out_re),
+            ("in1_regex_rstrip", self._in1_rstrip_re),
+            ("in2_regex_rstrip", self._in2_rstrip_re),
+            ("out_regex_rstrip", self._out_rstrip_re),
+        ]:
+            setattr(self, attr, pattern)
 
         Lexer.__init__(self, **options)
 
@@ -376,20 +404,21 @@ class IPythonConsoleLexer(Lexer):
 
         self.reset()
 
-    def reset(self):
+    def reset(self) -> None:
         self.mode = "output"
         self.index = 0
         self.buffer = ""
         self.insertions = []
 
-    def buffered_tokens(self):
+    def buffered_tokens(self) -> Iterator[UnprocessedToken]:
         """
         Generator of unprocessed tokens after doing insertions and before
         changing to a new state.
 
         """
+        tokens: Iterator[UnprocessedToken]
         if self.mode == "output":
-            tokens = [(0, Generic.Output, self.buffer)]
+            tokens = iter([(0, Generic.Output, self.buffer)])
         elif self.mode == "input":
             tokens = self.pylexer.get_tokens_unprocessed(self.buffer)
         else:  # traceback
@@ -404,7 +433,7 @@ class IPythonConsoleLexer(Lexer):
         self.buffer = ""
         self.insertions = []
 
-    def get_mci(self, line):
+    def get_mci(self, line: str) -> tuple[Mode, str, UnprocessedToken | None]:
         """
         Parses the line and returns a 3-tuple: (mode, code, insertion).
 
@@ -426,10 +455,12 @@ class IPythonConsoleLexer(Lexer):
         """
         # To reduce the number of regex match checks, we have multiple
         # 'if' blocks instead of 'if-elif' blocks.
+        mode: Mode
+        insertion: UnprocessedToken | None
 
         # Check for possible end of input
-        in2_match = self.in2_regex.match(line)
-        in2_match_rstrip = self.in2_regex_rstrip.match(line)
+        in2_match = self._in2_re.match(line)
+        in2_match_rstrip = self._in2_rstrip_re.match(line)
         if (
             in2_match and in2_match.group().rstrip() == line.rstrip()
         ) or in2_match_rstrip:
@@ -445,14 +476,10 @@ class IPythonConsoleLexer(Lexer):
             return mode, code, insertion
 
         # Check for output prompt
-        out_match = self.out_regex.match(line)
-        out_match_rstrip = self.out_regex_rstrip.match(line)
-        if out_match or out_match_rstrip:
+        out_match = self._out_re.match(line) or self._out_rstrip_re.match(line)
+        if out_match:
             mode = "output"
-            if out_match:
-                idx = out_match.end()
-            else:
-                idx = out_match_rstrip.end()
+            idx = out_match.end()
             code = line[idx:]
             # Use the 'heading' token for output.  We cannot use Generic.Error
             # since it would conflict with exceptions.
@@ -460,31 +487,26 @@ class IPythonConsoleLexer(Lexer):
             return mode, code, insertion
 
         # Check for input or continuation prompt (non stripped version)
-        in1_match = self.in1_regex.match(line)
-        if in1_match or (in2_match and self.mode != "tb"):
-            # New input or when not in tb, continued input.
-            # We do not check for continued input when in tb since it is
-            # allowable to replace a long stack with an ellipsis.
+        # New input or when not in tb, continued input.
+        # We do not check for continued input when in tb since it is
+        # allowable to replace a long stack with an ellipsis.
+        in_match = self._in1_re.match(line) or (
+            in2_match if self.mode != "tb" else None
+        )
+        if in_match:
             mode = "input"
-            if in1_match:
-                idx = in1_match.end()
-            else:  # in2_match
-                idx = in2_match.end()
+            idx = in_match.end()
             code = line[idx:]
             insertion = (0, Generic.Prompt, line[:idx])
             return mode, code, insertion
 
         # Check for input or continuation prompt (stripped version)
-        in1_match_rstrip = self.in1_regex_rstrip.match(line)
-        if in1_match_rstrip or (in2_match_rstrip and self.mode != "tb"):
-            # New input or when not in tb, continued input.
-            # We do not check for continued input when in tb since it is
-            # allowable to replace a long stack with an ellipsis.
+        in_match = self._in1_rstrip_re.match(line) or (
+            in2_match_rstrip if self.mode != "tb" else None
+        )
+        if in_match:
             mode = "input"
-            if in1_match_rstrip:
-                idx = in1_match_rstrip.end()
-            else:  # in2_match
-                idx = in2_match_rstrip.end()
+            idx = in_match.end()
             code = line[idx:]
             insertion = (0, Generic.Prompt, line[:idx])
             return mode, code, insertion
@@ -521,7 +543,7 @@ class IPythonConsoleLexer(Lexer):
 
         return mode, code, insertion
 
-    def get_tokens_unprocessed(self, text):
+    def get_tokens_unprocessed(self, text: str) -> Iterator[UnprocessedToken]:
         self.reset()
         for match in line_re.finditer(text):
             line = match.group()
@@ -529,16 +551,14 @@ class IPythonConsoleLexer(Lexer):
 
             if mode != self.mode:
                 # Yield buffered tokens before transitioning to new mode.
-                for token in self.buffered_tokens():
-                    yield token
+                yield from self.buffered_tokens()
                 self.mode = mode
 
             if insertion:
                 self.insertions.append((len(self.buffer), [insertion]))
             self.buffer += code
 
-        for token in self.buffered_tokens():
-            yield token
+        yield from self.buffered_tokens()
 
 
 class IPyLexer(Lexer):
@@ -557,7 +577,7 @@ class IPyLexer(Lexer):
     name = "IPy session"
     aliases = ["ipy", "ipy3"]
 
-    def __init__(self, **options):
+    def __init__(self, **options: Any) -> None:
         """
         Create a new IPyLexer instance which dispatch to either an
         IPythonCOnsoleLexer (if In prompts are present) or and IPythonLexer (if
@@ -570,11 +590,11 @@ class IPyLexer(Lexer):
         self.IPythonLexer = IPythonLexer(**options)
         self.IPythonConsoleLexer = IPythonConsoleLexer(**options)
 
-    def get_tokens_unprocessed(self, text):
+    def get_tokens_unprocessed(self, text: str) -> Iterator[UnprocessedToken]:
         # Search for the input prompt anywhere...this allows code blocks to
         # begin with comments as well.
         if re.match(r".*(In \[[0-9]+\]:)", text.strip(), re.DOTALL):
-            lex = self.IPythonConsoleLexer
+            lex: Lexer = self.IPythonConsoleLexer
         else:
             lex = self.IPythonLexer
         yield from lex.get_tokens_unprocessed(text)
