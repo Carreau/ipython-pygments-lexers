@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Defines a variety of Pygments lexers for highlighting IPython code.
 
@@ -36,25 +35,27 @@ __version__ = "1.1.1"
 import re
 
 # Third party
+# do_insertions is missing from types-Pygments
+from pygments.lexer import (  # type: ignore[attr-defined]
+    DelegatingLexer,
+    Lexer,
+    RegexLexer,
+    bygroups,
+    do_insertions,
+    using,
+)
 from pygments.lexers import (
     BashLexer,
     HtmlLexer,
     JavascriptLexer,
-    RubyLexer,
     PerlLexer,
     Python2Lexer,
     Python3Lexer,
+    RubyLexer,
     TexLexer,
 )
-from pygments.lexer import (
-    Lexer,
-    DelegatingLexer,
-    RegexLexer,
-    do_insertions,
-    bygroups,
-    using,
-)
 from pygments.token import (
+    Error,
     Generic,
     Keyword,
     Literal,
@@ -62,19 +63,17 @@ from pygments.token import (
     Operator,
     Other,
     Text,
-    Error,
 )
-
 
 line_re = re.compile(".*?\n")
 
 __all__ = [
+    "IPyLexer",
     "IPython3Lexer",
+    "IPythonConsoleLexer",
     "IPythonLexer",
     "IPythonPartialTracebackLexer",
     "IPythonTracebackLexer",
-    "IPythonConsoleLexer",
-    "IPyLexer",
 ]
 
 
@@ -578,5 +577,4 @@ class IPyLexer(Lexer):
             lex = self.IPythonConsoleLexer
         else:
             lex = self.IPythonLexer
-        for token in lex.get_tokens_unprocessed(text):
-            yield token
+        yield from lex.get_tokens_unprocessed(text)

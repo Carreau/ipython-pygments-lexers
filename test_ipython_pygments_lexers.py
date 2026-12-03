@@ -53,9 +53,7 @@ def test_shell_commands():
     assert bash_tokens[:-1] == ipylex_token[:-1]
 
     fragment_2 = "!" + fragment
-    tokens_2 = [
-        (Token.Operator, "!!"),
-    ] + bash_tokens[1:]
+    tokens_2 = [(Token.Operator, "!!"), *bash_tokens[1:]]
     assert tokens_2[:-1] == list(lexer.get_tokens(fragment_2))[:-1]
 
     fragment_2 = "\t %%!\n" + fragment[1:]
@@ -63,7 +61,8 @@ def test_shell_commands():
         (Token.Text, "\t "),
         (Token.Operator, "%%!"),
         (Token.Text, "\n"),
-    ] + bash_tokens[1:]
+        *bash_tokens[1:],
+    ]
     assert tokens_2 == list(lexer.get_tokens(fragment_2))
 
     fragment_2 = "x = " + fragment
@@ -72,7 +71,8 @@ def test_shell_commands():
         (Token.Text, " "),
         (Token.Operator, "="),
         (Token.Text, " "),
-    ] + bash_tokens
+        *bash_tokens,
+    ]
     assert tokens_2[:-1] == list(lexer.get_tokens(fragment_2))[:-1]
 
     fragment_2 = "x, = " + fragment
@@ -82,7 +82,8 @@ def test_shell_commands():
         (Token.Text, " "),
         (Token.Operator, "="),
         (Token.Text, " "),
-    ] + bash_tokens
+        *bash_tokens,
+    ]
     assert tokens_2[:-1] == list(lexer.get_tokens(fragment_2))[:-1]
 
     fragment_2 = "x, = %sx " + fragment[1:]
@@ -95,7 +96,8 @@ def test_shell_commands():
         (Token.Operator, "%"),
         (Token.Keyword, "sx"),
         (TOKEN_WS, " "),
-    ] + bash_tokens[1:]
+        *bash_tokens[1:],
+    ]
     assert tokens_2[:-1] == list(lexer.get_tokens(fragment_2))[:-1]
 
 
