@@ -19,6 +19,7 @@ classifiers = [
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
     "Programming Language :: Python :: 3.15",
+    "Typing :: Typed",
 ]
 requires-python=">=3.11"
 dependencies = [
@@ -63,12 +64,10 @@ ignore = [
 
 [tool.mypy]
 python_version = "3.11"
-files = ["ipython_pygments_lexers.py", "test_ipython_pygments_lexers.py"]
-warn_unused_configs = true
-warn_redundant_casts = true
-warn_unused_ignores = true
-strict_equality = true
-extra_checks = true
+files = ["ipython_pygments_lexers", "test_ipython_pygments_lexers.py"]
+strict = true
+# bygroups() and using() are untyped in types-Pygments
+untyped_calls_exclude = ["pygments.lexer"]
 
 [tool.pytest.ini_options]
 addopts = ["-ra", "--strict-markers", "--strict-config"]

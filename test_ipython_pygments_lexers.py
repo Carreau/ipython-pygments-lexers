@@ -21,13 +21,13 @@ EXPECTED_LEXER_NAMES = [
 
 
 @pytest.mark.parametrize("expected_lexer", EXPECTED_LEXER_NAMES)
-def test_pygments_entry_points(expected_lexer: str):
+def test_pygments_entry_points(expected_lexer: str) -> None:
     """Check whether the ``entry_points`` for ``pygments.lexers`` are correct."""
     all_pygments_lexer_names = {l[0] for l in pygments.lexers.get_all_lexers()}
     assert expected_lexer in all_pygments_lexer_names
 
 
-def test_plain_python():
+def test_plain_python() -> None:
     lexer = lexers.IPythonLexer()
     fragment_2 = "x != y\n"
     tokens_2 = [
@@ -41,7 +41,7 @@ def test_plain_python():
     assert tokens_2[:-1] == list(lexer.get_tokens(fragment_2))[:-1]
 
 
-def test_shell_commands():
+def test_shell_commands() -> None:
     lexer = lexers.IPythonLexer()
     bash_lexer = BashLexer()
     fragment = "!echo $HOME\n"
@@ -101,7 +101,7 @@ def test_shell_commands():
     assert tokens_2[:-1] == list(lexer.get_tokens(fragment_2))[:-1]
 
 
-def test_magics():
+def test_magics() -> None:
     lexer = lexers.IPythonLexer()
     fragment_2 = "f = %R function () {}\n"
     tokens_2 = [
@@ -125,7 +125,7 @@ def test_magics():
     assert tokens_2[:-1] == list(lexer.get_tokens(fragment_2))[:-1]
 
 
-def test_help():
+def test_help() -> None:
     lexer = lexers.IPythonLexer()
     fragment_2 = " ?math.sin\n"
     tokens_2 = [
@@ -145,7 +145,7 @@ def test_help():
     assert tokens == list(lexer.get_tokens(fragment))
 
 
-def test_cell_magics():
+def test_cell_magics() -> None:
     lexer = lexers.IPythonLexer()
     fragment = "%%writefile -a foo.py\nif a == b:\n    pass"
     tokens = [
