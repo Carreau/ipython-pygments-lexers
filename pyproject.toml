@@ -12,12 +12,24 @@ license = {file = "LICENSE"}
 classifiers = [
     "Framework :: IPython",
     "License :: OSI Approved :: BSD License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
 ]
-requires-python=">=3.8"
+requires-python=">=3.11"
 dependencies = [
     "pygments"
 ]
 dynamic=["version", "description"]
+
+[dependency-groups]
+test = ["pytest"]
+lint = ["ruff", "mypy", "types-Pygments"]
+dev = [{include-group = "test"}, {include-group = "lint"}]
 
 [project.entry-points."pygments.lexers"]
 ipythonconsole = "ipython_pygments_lexers:IPythonConsoleLexer"
@@ -31,3 +43,34 @@ Source = "https://github.com/ipython/ipython-pygments-lexers"
 include = [
     "test_*.py",
 ]
+
+[tool.ruff]
+target-version = "py311"
+
+[tool.ruff.lint]
+extend-select = [
+    "I",    # isort
+    "UP",   # pyupgrade
+    "B",    # flake8-bugbear
+    "C4",   # flake8-comprehensions
+    "PIE",  # flake8-pie
+    "PGH",  # pygrep-hooks
+    "RUF",  # ruff-specific
+]
+ignore = [
+    "RUF012",  # Pygments lexers declare aliases/tokens as plain class attributes
+]
+
+[tool.mypy]
+python_version = "3.11"
+files = ["ipython_pygments_lexers.py", "test_ipython_pygments_lexers.py"]
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+strict_equality = true
+extra_checks = true
+
+[tool.pytest.ini_options]
+addopts = ["-ra", "--strict-markers", "--strict-config"]
+xfail_strict = true
+filterwarnings = ["error"]
